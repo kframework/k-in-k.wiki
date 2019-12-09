@@ -256,23 +256,24 @@ relations in the left hand side or right hand side only.
   //rule <k> start => Mp [1] [0] </k> // no sort annotation is desired
   //     <env> Mp </env>
 ```
-Right now the Map lookup and List get don't have sort information:
+Right now the Map.lookup and List.get don't have sort information:
 ```
-  syntax KItem ::= Map  "[" KItem "]"         [function, hook(MAP.lookup), klabel(Map:lookup), symbol]
-  syntax KItem ::= List "[" Int   "]"         [function, hook(LIST.get), klabel(List:get), symbol]
-  syntax List  ::= ListItem(KItem)            [function, functional, hook(LIST.element), klabel(ListItem), symbol]
+syntax KItem ::= Map  "[" KItem "]"         [function, hook(MAP.lookup), klabel(Map:lookup), symbol]
+syntax KItem ::= List "[" Int   "]"         [function, hook(LIST.get), klabel(List:get), symbol]
+syntax List  ::= ListItem(KItem)            [function, functional, hook(LIST.element), klabel(ListItem), symbol]
+syntax Map   ::= Map Map                    [function, hook(MAP.concat), klabel(_Map_), symbol, left, assoc, comm, unit(.Map), element(_|->_)]
+syntax List  ::= List List                  [function, functional, hook(LIST.concat), klabel(_List_), symbol, left,  smtlib(smt_seq_concat), assoc, unit(.List), element(ListItem)]
 ```
-but with parametric sorts they can be defined as:
+but with parametric sorts, they can be defined as:
 ```
-  syntax {K,V}    V  ::= Map{K,V}  "[" K "]"  [function, hook(MAP.lookup), klabel(Map:lookup), symbol]
-  syntax {S}      S  ::= List{S} "[" Int "]"  [function, hook(LIST.get), klabel(List:get), symbol]
-  syntax {S} List{S} ::= ListItem(S)          [function, functional, hook(LIST.element), klabel(ListItem), symbol]
+syntax {K,V}    V  ::= Map{K,V}  "[" K "]"  [function, hook(MAP.lookup), klabel(Map:lookup), symbol]
+syntax {S}      S  ::= List{S} "[" Int "]"  [function, hook(LIST.get), klabel(List:get), symbol]
+syntax {S} List{S} ::= ListItem(S)          [function, functional, hook(LIST.element), klabel(ListItem), symbol]
+syntax Map{K,V}    ::= Map{K,V} Map{K,V}    [function, hook(MAP.concat), klabel(_Map_), symbol, left, assoc, comm, unit(.Map), element(_|->_)]
+syntax List{S}     ::= List{S} List{S}      [function, functional, hook(LIST.concat), klabel(_List_), symbol, left,  smtlib(smt_seq_concat), assoc, unit(.List), element(ListItem)]
 ```
+From the configuration I should be able to do a bottom-up traversal and conclude that the sort of cell is `Map{Int,List{Int}}`.
+For the rules, I have to do a top-down traversal which carries the sort restrictions for every child term, and a bottom-up traversal to determine the sort of each production by finding the LUB of all children.
 
-
-
-
-
-
-
+Parsing becomes interesting, because a full type erasure may introduce too many ambiguities. Maybe a partial type erasure is better, where we keep the head of the sort (`Map{Int, List{Int}}` -> `Map`) and keep low the productions we try at each step.
 
